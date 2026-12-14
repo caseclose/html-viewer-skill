@@ -20,7 +20,7 @@ vk.set_lang("zh")                        # or "en"; call before building content
 
 | Helper | Use for |
 |---|---|
-| `page(title, cards, toc=, subtitle=, summary_html=, facets=, footer=, wide=)` | Whole document: sticky topbar (title, count, search, expand-all, theme), editorial page header, optional TOC rail, facet filters, footer. `wide=True` for table/grid-heavy pages. |
+| `page(title, cards, toc=, subtitle=, summary_html=, facets=, footer=, wide=, extra_css=)` | Whole document: sticky topbar (title, count, search, expand-all, theme), editorial page header, optional TOC rail, facet filters, footer. `wide=True` for table/grid-heavy pages; `extra_css=` for tiny scoped domain widgets built with kit CSS variables. |
 | `callout(body_html, title=, kind=)` | Editorial takeaway / summary / alert banner for the top of a page or card. |
 | `stat_row([(label, value[, tone[, hint]]), ...])` | Summary KPI tiles on top (`summary_html=`). |
 | `breakdown([(label, count[, tone]), ...], title=)` | Segmented horizontal distribution bar with counts and percentages (pass/warn/fail, log levels, category shares). |
@@ -139,6 +139,46 @@ Map the domain's step types to tones once (e.g. `{"input": "info", "output": "su
 For thousands of items, split by group into several pages and make an index page
 whose table links to them (`vk.link("group_a.html", "group a")`). One page the
 browser can Ctrl-F beats many, so only split when a page gets slow.
+
+## Design craft (anti-patterns to avoid)
+
+- **Restrained `stat_row` tones**: keep neutral counts untoned (`""`) and colour
+  only real outcomes (`ok`, `warn`, `fail`).
+
+  ```python
+  # Good: neutral structure, semantic outcomes stand out immediately
+  vk.stat_row([
+      ("Cases", 128),
+      ("Pass rate", "89.1%", "ok", "+4.3% vs baseline"),
+      ("Failures", 11, "fail", "3 timeouts"),
+      ("Median latency", "1.42s", "", "P95 3.18s"),
+  ])
+
+  # Avoid: emoji clutter + every neutral tile painted a different colour
+  vk.stat_row([("📊 Cases", 128, "info"), ("⚡ Latency", "1.42s", "accent"), ...])
+  ```
+
+- **Scoped `extra_css=` with kit variables**: when adding a custom domain widget
+  (such as a confusion matrix or diff highlight), never hardcode `#fff` / `#111`
+  or purple gradients — reuse the kit's tokens so light and dark mode both hold:
+
+  ```python
+  extra = """
+  .cm{border-collapse:collapse;font:12.5px var(--mono)}
+  .cm th,.cm td{padding:6px 10px;border:1px solid var(--border);text-align:right}
+  .cm th{background:var(--surface-2);color:var(--muted)}
+  .cm td.diag{background:var(--success-bg);color:var(--success);font-weight:600}
+  """
+  html = vk.page("Confusion matrix", cards, extra_css=extra)
+  ```
+
+- **Factual headings & callouts**: write concrete conclusions and scope in
+  `subtitle` and `callout()` (dataset, sample limit, delta vs baseline), not
+  generic marketing copy.
+- **Visual check in both themes**: after serving, inspect both light and dark
+  modes in a browser — small defects (collapsed viewBox-only SVGs, misaligned
+  columns, unreadable dark-mode custom charts, stray 1px scrollbars) show up
+  immediately in screenshots even when HTML tests pass.
 
 ## Gotchas
 

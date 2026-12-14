@@ -387,6 +387,12 @@ class RenderTests(Fixture):
         self.assertIn("status distribution", en_html)
         self.assertIn("bd-track", zh_html)
 
+    def test_page_extra_css_is_scoped_and_safe(self):
+        html = vk.page("T", [vk.card("c1", "", "C", vk.text("x"))],
+                       extra_css=".cm{color:var(--text)}</style><script>bad()</script>")
+        self.assertIn(".cm{color:var(--text)}", html)
+        self.assertNotIn("</style><script>bad()</script>", html)
+
 
 if __name__ == "__main__":
     unittest.main()

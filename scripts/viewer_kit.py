@@ -709,13 +709,14 @@ def card(anchor: str, index: str, title: str, body_html: str, *, meta: str = "",
 
 def page(title: str, cards: Sequence[str], *, toc: Sequence[tuple] = (), subtitle: str = "",
          summary_html: str = "", facets: Sequence[tuple[str, Sequence[str]]] = (),
-         footer: str = "", wide: bool = False) -> str:
+         footer: str = "", wide: bool = False, extra_css: str = "") -> str:
     """Whole document.
 
-    toc:    (anchor, label) or (anchor, label, status) per card -> sidebar.
-    facets: [(group, [values...]), ...] -> filter pills; cards opt in with
-            tags=["group:value", ...]. OR within a group, AND across groups.
-    wide:   full-width main column (tables, grids) instead of reading width.
+    toc:       (anchor, label) or (anchor, label, status) per card -> sidebar.
+    facets:    [(group, [values...]), ...] -> filter pills; cards opt in with
+               tags=["group:value", ...]. OR within a group, AND across groups.
+    wide:      full-width main column (tables, grids) instead of reading width.
+    extra_css: optional scoped CSS for small domain widgets; use kit CSS vars.
     Labels follow set_lang().
     """
     lang = "zh" if UI["items"] == UI_TEXT["zh"]["items"] else "en"
@@ -746,12 +747,13 @@ def page(title: str, cards: Sequence[str], *, toc: Sequence[tuple] = (), subtitl
     for key in ("copy", "copied", "expand_all", "collapse_all", "items"):
         js = js.replace(f"__{key.upper()}__", UI[key])
     subtitle_html = f'<p class="page-sub">{esc(subtitle)}</p>' if subtitle else ""
+    safe_extra = "\n" + re.sub(r"</style", "<\\/style", extra_css, flags=re.I) if extra_css else ""
     return f"""<!doctype html>
 <html lang="{esc(lang)}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(title)}</title>
 <script>try{{document.documentElement.dataset.theme=localStorage.getItem("hv-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}}catch(_){{}}</script>
-<style>{CSS}</style></head>
+<style>{CSS}{safe_extra}</style></head>
 <body class="{body_cls}">
 <header class="topbar" id="hv-topbar"><div class="topbar-in">
   <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span class="title">{esc(title)}</span></div>
