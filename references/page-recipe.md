@@ -20,32 +20,37 @@ vk.set_lang("zh")                        # or "en"; call before building content
 
 | Helper | Use for |
 |---|---|
-| `page(title, cards, toc=, subtitle=, summary_html=, facets=, footer=, wide=)` | Whole document: topbar (title, count, search, expand-all, theme), optional sidebar TOC, facet filters, footer. `wide=True` for table/grid-heavy pages. |
-| `stat_row([(label, value[, tone[, hint]]), ...])` | Summary tiles on top (`summary_html=`). |
-| `card(anchor, index, title, body, meta=, chips=, status=, status_label=, tags=, compact=)` | One record or panel. `status` → badge + TOC dot; `tags=["group:value"]` → facet filtering. |
+| `page(title, cards, toc=, subtitle=, summary_html=, facets=, footer=, wide=)` | Whole document: sticky topbar (title, count, search, expand-all, theme), editorial page header, optional TOC rail, facet filters, footer. `wide=True` for table/grid-heavy pages. |
+| `callout(body_html, title=, kind=)` | Editorial takeaway / summary / alert banner for the top of a page or card. |
+| `stat_row([(label, value[, tone[, hint]]), ...])` | Summary KPI tiles on top (`summary_html=`). |
+| `breakdown([(label, count[, tone]), ...], title=)` | Segmented horizontal distribution bar with counts and percentages (pass/warn/fail, log levels, category shares). |
+| `card(anchor, index, title, body, meta=, chips=, status=, status_label=, tags=, compact=)` | One record or panel. `status` → right-aligned badge + TOC dot; `tags=["group:value"]` → facet filtering. |
 
 **Containers**
 
 | Helper | Use for |
 |---|---|
-| `table(columns, rows, max_rows=, align=, row_kinds=, caption=)` | Sortable table; search filters rows. Cells: numbers, text, None, dict/list, or Html (badge, meter, link, gallery). |
+| `table(columns, rows, max_rows=, align=, row_kinds=, caption=)` | Sortable table; search filters rows. Cells: numbers, text, None, dict/list, or Html (badge, meter, sparkline, link, gallery). |
 | `tabs([(label, html), ...])` | Several views of the same thing. |
 | `grid(items, min_width=)` | Responsive grid, usually of `card(..., compact=True)`. |
-| `compare([(title, html), ...])` | Side-by-side variants. |
+| `compare([(title, html), ...])` | Side-by-side numbered variants. |
 | `timeline([block(...), ...])` | Ordered events / steps / messages. |
 | `block(kind, label, body, aside=)` | One timeline entry; `kind` is a tone or alias. |
 | `fold(summary, html, open_=False)` | Collapsed secondary detail. |
 | `section(title)` | Divider inside a card. |
 
-**Content**
+**Content & Visuals**
 
 | Helper | Use for |
 |---|---|
 | `text(s, limit=700)` | Prose; long text previews and expands. |
+| `markdown(s)` | Safe Markdown rendering (headings, lists, quotes, GFM tables, fenced code); raw HTML is escaped. |
 | `code(obj_or_str, limit=1200, lang=)` | Monospace + copy button; JSON highlighted. |
 | `call(name, arguments, aside=)` | A function/API/tool invocation with its arguments. |
 | `kv([(k, v), ...])` | Metadata table; values may be Html. |
-| `gallery([(path, caption[, thumb]), ...], root, hero=, size=)` | Images; click → lightbox, ←/→ within the card. |
+| `bar_chart([(label, value[, tone[, hint]]), ...], title=, unit=, max_value=)` | Horizontal bar chart for model rankings, latencies, or category totals. |
+| `sparkline(values, kind=, width=112, height=26)` | Inline SVG trend sparkline; includes `data-v` so it sorts inside table cells. |
+| `gallery([(path, caption[, thumb]), ...], root, hero=, size=)` | Images; click → lightbox with prev/next navigation, ←/→ within the card. |
 | `badge(label, kind)` · `chip(label, value)` · `meter(value, maximum=1.0, label=, kind=)` · `link(href, label)` | Inline bits. |
 | `raw(html)` · `esc(s)` · `rel(path, root)` · `fmt(value)` | Escape hatch / helpers. |
 
@@ -67,11 +72,17 @@ wrap concatenations: `vk.raw(a + b)`.
 rows, kinds = [], []
 for r in results:
     rows.append([r["case"], r["model"], r["score"], vk.meter(r["pass_rate"]),
+                 vk.sparkline(r["history"], kind=r["status"]),
                  vk.badge(r["status"], r["status"])])
     kinds.append("fail" if r["status"] == "fail" else "")
-summary = vk.stat_row([("cases", len(results)), ("pass rate", f"{rate:.1%}", "ok"),
-                       ("failures", n_fail, "fail")])
-by_model = vk.tabs([(m, vk.table(cols, rows_for[m])) for m in models])
+summary = vk.raw(
+    vk.callout("Candidate v4 improved pass rate by +4.3% over baseline.", title="Takeaway", kind="ok")
+    + vk.stat_row([("cases", len(results)), ("pass rate", f"{rate:.1%}", "ok"),
+                   ("failures", n_fail, "fail")])
+    + vk.breakdown([("pass", n_ok, "ok"), ("warn", n_warn, "warn"), ("fail", n_fail, "fail")])
+)
+model_bars = vk.bar_chart([(m, rate_for[m] * 100, "ok") for m in models], unit="%", max_value=100)
+by_model = vk.tabs([("Ranking", model_bars)] + [(m, vk.table(cols, rows_for[m])) for m in models])
 cards = [vk.card("all", "", "All results", vk.table(cols, rows, row_kinds=kinds)),
          vk.card("by-model", "", "By model", by_model)]
 html = vk.page("Eval 2026-10-30", cards, summary_html=summary, wide=True)

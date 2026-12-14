@@ -313,6 +313,7 @@ class RenderTests(Fixture):
                                   ("table.tsv", "name\tscore\na\t0.5\n"),
                                   ("run.log", "INFO start\nERROR fixture\n"),
                                   ("readme.md", "# text\n<script>fixture</script>"),
+                                  ("config.yaml", "timeout: 70\nretries: 2\n"),
                                   ("image.svg", '<svg xmlns="http://www.w3.org/2000/svg"/>')):
             with self.subTest(filename=filename):
                 source = self.file(filename, content)
@@ -321,6 +322,70 @@ class RenderTests(Fixture):
                 html = source.with_suffix(".view.html").read_text()
                 self.assertIn("<!doctype html>", html)
                 self.assertNotIn("<script>fixture</script>", html)
+
+    def test_markdown_renders_structure_and_blocks_xss(self):
+        src = "\n".join([
+            "# Heading <img src=x onerror=alert(1)>",
+            "",
+            "Safe [link](https://example.com) and bad [xss](javascript:alert(1)) and [data](data:text/html,hi).",
+            "",
+            "> Quote with `code` and **bold**",
+            "",
+            "| k | v |",
+            "| --- | --- |",
+            "| a | 1 |",
+            "",
+            "```json",
+            '{"ok": true}',
+            "```",
+            "",
+            "<script>alert(1)</script>",
+        ])
+        html = vk.markdown(src)
+        self.assertIn("<h1>Heading &lt;img src=x onerror=alert(1)&gt;</h1>", html)
+        self.assertEqual([a["href"] for a in Elements(html).attrs("a")], ["https://example.com"])
+        self.assertNotIn("<script>alert(1)</script>", html)
+        self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", html)
+        self.assertIn("<blockquote>", html)
+        self.assertIn("md-table", html)
+        self.assertIn("j-key", html)
+
+    def test_visual_helpers_callout_breakdown_barchart_sparkline(self):
+        co = vk.callout("plain <script>x</script>", title="Note", kind="ok")
+        self.assertIn("callout t-success", co)
+        self.assertNotIn("<script>x</script>", co)
+
+        bd = vk.breakdown([("pass", 8, "ok"), ("zero", 0, "warn"), ("fail", 2, "fail")], title="Dist")
+        self.assertIn("80.0%", bd)
+        self.assertNotIn("zero", bd)
+        self.assertEqual(vk.breakdown([("zero", 0, "ok")]), "")
+
+        bc = vk.bar_chart([("model-a", 90, "ok", "+4%"), ("model-b", 45, "warn")], unit="%", max_value=100)
+        self.assertIn("width:90.0%", bc)
+        self.assertIn("width:45.0%", bc)
+        self.assertIn("+4%", bc)
+        self.assertEqual(vk.bar_chart([("bad", float("nan"))]), "")
+
+        sp = vk.sparkline([1, 3, 2, 5], kind="ok")
+        self.assertIn('data-v="5"', sp)
+        self.assertIn("<polyline", sp)
+        self.assertIn("<circle", vk.sparkline([42]))
+        self.assertEqual(vk.sparkline([None, float("nan")]), "")
+
+    def test_quick_view_localization_and_breakdowns(self):
+        source = self.file("eval.json", json.dumps([
+            {"id": 1, "status": "pass"},
+            {"id": 2, "status": "fail"},
+        ]))
+        res_zh = self.cli("quick_view.py", source, "--lang", "zh", "--out", self.data / "zh.html")
+        res_en = self.cli("quick_view.py", source, "--lang", "en", "--out", self.data / "en.html")
+        self.assertEqual(res_zh.returncode, 0, res_zh.stderr)
+        self.assertEqual(res_en.returncode, 0, res_en.stderr)
+        zh_html = (self.data / "zh.html").read_text(encoding="utf-8")
+        en_html = (self.data / "en.html").read_text(encoding="utf-8")
+        self.assertIn("状态分布", zh_html)
+        self.assertIn("status distribution", en_html)
+        self.assertIn("bd-track", zh_html)
 
 
 if __name__ == "__main__":

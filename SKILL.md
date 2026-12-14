@@ -24,7 +24,8 @@ The output defaults to `<input-stem>.view.html` next to a file, or
 `index.view.html` inside a directory. The command prints the exact serve command.
 `--out`, `--title`, and `--lang en` customize output. JSON/CSV select the first N
 records, logs the last N lines, and directories at most N files; displayed counts
-and rates describe that selection. Markdown is shown as escaped text.
+and rates describe that selection. Markdown renders headings, lists, quotes,
+tables, and fenced code safely with raw HTML escaped.
 
 For comparisons, joined sources, or ordered traces, write a reproducible build
 script beside the output and import `viewer_kit` from this skill's `scripts/`.
@@ -34,17 +35,22 @@ Do not modify the installed skill just to style one report.
 
 ## Make the first screen useful
 
-- Put the requested conclusion and relevant counts/metrics first. Identify any
+- Put the requested conclusion and relevant counts/metrics first (`callout` +
+  `stat_row` + `breakdown` when outcomes split into categories). Identify any
   sampling, truncation, missing records, or incomplete runs.
-- Use a sortable table for comparable rows, cards for heterogeneous records,
-  stable columns for A/B comparisons, and a timeline for ordered events.
-- Give cards readable titles; keep identifiers and paths in metadata. Use
-  consistent status colours, and add facets where they help narrow the data.
-- Collapse raw JSON, long prompts, and secondary configuration. Leave primary
-  results visible. Omit empty sections and move constant fields out of tables.
+- Use a sortable table (with `meter` / `sparkline` / `badge`) for comparable
+  rows, `bar_chart` for ranked metrics, cards for heterogeneous records, stable
+  columns for A/B comparisons, and a timeline for ordered events.
+- Give cards readable titles; keep identifiers and paths in metadata. Reserve
+  semantic colours (`ok`/`warn`/`fail`) for genuine outcomes instead of tinting
+  every neutral element; add facets where they help narrow the data.
+- Collapse raw JSON, long prompts, and secondary configuration with `fold`.
+  Leave primary results visible. Omit empty sections and move constant fields
+  out of tables.
 - Use existing thumbnails and linked assets. The kit embeds CSS/JS and needs no
-  CDN; images remain separate files. For charts, embed locally generated SVG
-  or another local asset; no additional skill is required.
+  CDN; images remain separate files. For custom charts beyond `bar_chart`,
+  `breakdown`, and `sparkline`, embed locally generated SVG or another local
+  asset; no additional skill is required.
 
 ## Serve and verify
 

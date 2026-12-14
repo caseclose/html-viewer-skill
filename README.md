@@ -17,7 +17,7 @@ depends on routing and the firewall.
 |---|---|
 | `SKILL.md` | When and how Claude uses the skill: workflow, design bar, serving rules. |
 | `scripts/quick_view.py` | Zero-code views for CSV/TSV, JSON/JSONL, logs, Markdown/text, images, directories. |
-| `scripts/viewer_kit.py` | Component library: theme (light/dark), sidebar TOC, search, facet filters, sortable tables, tabs, grids, galleries with lightbox, timelines, JSON highlighting. Outputs one self-contained HTML file, no CDN. |
+| `scripts/viewer_kit.py` | Component library: warm-paper light & obsidian dark theme, editorial TOC rail, search, facet filters, KPI tiles, callouts, breakdown bars, horizontal bar charts, SVG sparklines, sortable tables, tabs, grids, A/B compare, galleries with lightbox, timelines, safe Markdown, and JSON highlighting. Outputs one self-contained HTML file, no CDN. |
 | `scripts/serve_viewer.py` | Serves a directory on `0.0.0.0` with no key, prints `VIEWER_URL` + `LAN_URL`s that pass a local startup probe; `--local-only`, `--require-key`, `--lan-ip`, `--list` / `--stop`. |
 | `references/page-recipe.md` | API reference and patterns (eval dashboard, record browser, A/B compare, image wall, timeline). |
 
@@ -87,7 +87,7 @@ serve only synthetic content; no source data is uploaded.
 |---|---|
 | `SKILL.md` | Claude 何时、如何使用这个 skill：工作流程、设计要求、起服务的规则。 |
 | `scripts/quick_view.py` | 不用写代码，直接把 CSV/TSV、JSON/JSONL、日志、Markdown/文本、图片、目录生成网页。 |
-| `scripts/viewer_kit.py` | 组件库：主题（浅色/深色）、侧边目录、搜索、筛选按钮、可排序表格、标签页、网格、可放大的图片墙、时间线、JSON 高亮。输出单个自包含的 HTML 文件，不依赖 CDN。 |
+| `scripts/viewer_kit.py` | 组件库：暖纸浅色 / 黑曜深色主题、侧边目录轨、搜索、筛选按钮、结论提示框（callout）、占比分布条（breakdown）、横向柱状图、SVG 趋势迷你图、可排序表格、标签页、网格、A/B 对比、可翻页放大的图片墙、时间线、安全 Markdown 渲染、JSON 高亮。输出单个自包含 HTML 文件，不依赖 CDN。 |
 | `scripts/serve_viewer.py` | 默认监听 `0.0.0.0`、无密钥，输出 `VIEWER_URL`（本机）与 `LAN_URL`（局域网，启动时逐个探测可达性）；支持 `--local-only`、`--require-key`、`--lan-ip`、`--list` / `--stop`。 |
 | `references/page-recipe.md` | API 说明和常见写法（评测看板、逐条浏览、A/B 对比、图片墙、时间线）。 |
 
